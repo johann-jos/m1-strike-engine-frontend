@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CyBreach - Strike Engine Command Center</title>
+  <!-- Google Fonts Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- LEFT NAVIGATION -->
+    <aside class="nav-sidebar">
+      <div class="nav-brand">
+        <div class="brand-icon">
+          <i data-lucide="shield-alert" class="text-blue"></i>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">CyBreach</span>
+          <span class="brand-subtitle">STRIKE ENGINE</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <div class="menu-label">Operations</div>
+        <a href="#" class="nav-item active" data-screen="dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" data-screen="wizard">
+          <i data-lucide="plus-circle"></i>
+          <span>New Engagement</span>
+        </a>
+        <a href="#" class="nav-item" data-screen="monitor">
+          <i data-lucide="activity"></i>
+          <span>Strike Engine</span>
+          <span class="pulse-dot status-active-dot" id="menu-strike-pulse"></span>
+        </a>
+        <a href="#" class="nav-item" data-screen="evidence">
+          <i data-lucide="database"></i>
+          <span>Evidence</span>
+        </a>
+        <a href="#" class="nav-item" data-screen="playbooks">
+          <i data-lucide="book-open"></i>
+          <span>Playbooks</span>
+        </a>
+
+        <div class="menu-label">System Control</div>
+        <a href="#" class="nav-item" onclick="app.showSafetyOverview()">
+          <i data-lucide="shield-check"></i>
+          <span>Safety Governor</span>
+        </a>
+        <a href="#" class="nav-item" onclick="app.showToast('Scope Validation Config Loaded', 'info')">
+          <i data-lucide="maximize"></i>
+          <span>Scope Manager</span>
+        </a>
+        <a href="#" class="nav-item" onclick="app.showToast('Credential Vault Locked & Secure', 'success')">
+          <i data-lucide="key-round"></i>
+          <span>Credential Vault</span>
+        </a>
+        <a href="#" class="nav-item" onclick="app.triggerRollbackModal()">
+          <i data-lucide="undo-2"></i>
+          <span>Rollback Engine</span>
+        </a>
+        <a href="#" class="nav-item nav-kill-switch" onclick="app.triggerKillSwitch()">
+          <i data-lucide="skull" class="text-red"></i>
+          <span>Kill Switch</span>
+        </a>
+
+        <div class="menu-label">Intelligence & Settings</div>
+        <a href="#" class="nav-item" onclick="app.showToast('Threat Library Synchronized', 'info')">
+          <i data-lucide="library"></i>
+          <span>Threat Library</span>
+        </a>
+        <a href="#" class="nav-item" onclick="app.showToast('PDF Reports Scheduled', 'info')">
+          <i data-lucide="file-bar-chart"></i>
+          <span>Reports</span>
+        </a>
+        <a href="#" class="nav-item" onclick="app.showToast('System Configuration Access restricted', 'warning')">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="nav-footer">
+        <div class="governor-status-mini">
+          <div class="status-indicator">
+            <span class="indicator-dot emerald" id="mini-governor-dot"></span>
+            <span class="indicator-text" id="mini-governor-text">Safety Engaged</span>
+          </div>
+          <div class="mini-score" id="mini-governor-score">Score: 98%</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT CONTENT AREA -->
+    <main class="main-content">
+      <!-- TOP BAR -->
+      <header class="top-bar">
+        <div class="top-left">
+          <div class="search-box">
+            <i data-lucide="search"></i>
+            <input type="text" placeholder="Global search deployments, hashes, MITRE tactics..." id="globalSearch">
+          </div>
+        </div>
+
+        <div class="top-right">
+          <!-- Active Engagement Selector -->
+          <div class="top-selector-wrapper">
+            <label class="selector-label">Engagement</label>
+            <select class="top-select" id="engagementSelector">
+              <option value="eng-01">ENG-9042: Active Breach Simulation (AWS)</option>
+              <option value="eng-02">ENG-8012: AD Domain Takeover (Staging)</option>
+              <option value="eng-03">ENG-7004: Kubernetes Post-Exploit Validation</option>
+            </select>
+          </div>
+
+          <!-- Environment Selector -->
+          <div class="top-selector-wrapper">
+            <label class="selector-label">Environment</label>
+            <select class="top-select" id="envSelector">
+              <option value="prod-vpc">Production VPC</option>
+              <option value="staging">Staging Subnet</option>
+              <option value="dev-sandbox">Dev Sandbox</option>
+            </select>
+          </div>
+
+          <!-- System Health/Notifications -->
+          <button class="icon-btn" onclick="app.toggleNotifications()" title="Notifications">
+            <i data-lucide="bell"></i>
+            <span class="badge-count" id="notif-badge">3</span>
+          </button>
+
+          <!-- User Profile -->
+          <div class="user-profile">
+            <div class="avatar">SA</div>
+            <div class="user-details">
+              <div class="username">S. Analyst</div>
+              <div class="role text-muted">Tier 3 Response</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- NOTIFICATION DROPDOWN -->
+      <div class="notification-dropdown hidden" id="notificationDropdown">
+        <div class="dropdown-header">
+          <h3>Security Event Telemetry</h3>
+          <button class="text-btn" onclick="app.clearNotifications()">Clear All</button>
+        </div>
+        <div class="notification-list" id="notificationList">
+          <div class="notification-item unread">
+            <div class="n-icon warning"><i data-lucide="alert-triangle"></i></div>
+            <div class="n-content">
+              <p class="n-text">Safety score drop warning. Host <strong>AWS-EC2-04</strong> response times increased.</p>
+              <span class="n-time">Just now</span>
+            </div>
+          </div>
+          <div class="notification-item unread">
+            <div class="n-icon info"><i data-lucide="key"></i></div>
+            <div class="n-content">
+              <p class="n-text">Credential Vault key rotation performed successfully (AES-GCM-256).</p>
+              <span class="n-time">10 mins ago</span>
+            </div>
+          </div>
+          <div class="notification-item">
+            <div class="n-icon success"><i data-lucide="shield"></i></div>
+            <div class="n-content">
+              <p class="n-text">Immutable evidence committed to registry. Hash: <code>e3b0c442...</code></p>
+              <span class="n-time">1 hour ago</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAIN SCREENS CONTAINER -->
+      <div class="screens-viewport">
+
+        <!-- SCREEN 1: DASHBOARD (SOC OVERVIEW) -->
+        <section id="screen-dashboard" class="screen-view">
+          <!-- HERO -->
+          <div class="hero-section">
+            <div class="hero-left">
+              <h1 class="hero-title">Strike Engine Command Center</h1>
+              <p class="hero-subtitle">Autonomous Cyber Attack Validation & Continuous Security Posture Assessment</p>
+            </div>
+            <div class="hero-right">
+              <button class="btn btn-primary" onclick="app.navigateTo('wizard')">
+                <i data-lucide="plus"></i> New Engagement
+              </button>
+              <button class="btn btn-secondary" onclick="app.navigateTo('playbooks')">
+                <i data-lucide="play-circle"></i> Run Playbook
+              </button>
+              <button class="btn btn-danger" onclick="app.triggerKillSwitch()">
+                <i data-lucide="shield-alert"></i> Emergency Kill Switch
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI GRID -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Running Engagements</span>
+                <i data-lucide="activity" class="text-blue"></i>
+              </div>
+              <div class="kpi-value" id="kpi-engagements">1</div>
+              <div class="kpi-trend text-emerald" id="trend-engagements">
+                <i data-lucide="trending-up"></i>
+                <span>Active attack flow</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Evidence Events Generated</span>
+                <i data-lucide="file-key-2" class="text-blue"></i>
+              </div>
+              <div class="kpi-value" id="kpi-evidence">1,482</div>
+              <div class="kpi-trend text-muted">
+                <span>100% Immutable SHA-256</span>
+              </div>
+            </div>
+
+            <div class="kpi-card cursor-pointer" onclick="app.showSafetyOverview()">
+              <div class="kpi-header">
+                <span class="kpi-label">Safety Score</span>
+                <i data-lucide="shield-check" class="text-emerald" id="kpi-safety-icon"></i>
+              </div>
+              <div class="kpi-value" id="kpi-safety">98%</div>
+              <div class="kpi-trend text-emerald" id="trend-safety">
+                <span>Observation-only mode limits</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Rollback Ready</span>
+                <i data-lucide="refresh-cw" class="text-orange" id="kpi-rollback-icon"></i>
+              </div>
+              <div class="kpi-value" id="kpi-rollback">12/12</div>
+              <div class="kpi-trend text-emerald">
+                <span>Zero system contamination</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Threat Coverage</span>
+                <i data-lucide="grid" class="text-blue"></i>
+              </div>
+              <div class="kpi-value">84.2%</div>
+              <div class="kpi-trend text-emerald">
+                <span>MITRE ATT&CK Matrix v14</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">System Health</span>
+                <i data-lucide="heart" class="text-emerald" id="health-heart-icon"></i>
+              </div>
+              <div class="kpi-value text-emerald" id="kpi-health">HEALTHY</div>
+              <div class="kpi-trend text-muted">
+                <span>Redis, FastAPIs online</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- DASHBOARD TWO-COLUMN CONTENT -->
+          <div class="dashboard-body">
+            <!-- LEFT PANEL: TIMELINE & PIPELINE -->
+            <div class="dash-left-panel">
+              <!-- LIVE ATTACK TIMELINE -->
+              <div class="card timeline-card">
+                <div class="card-header">
+                  <div class="header-left">
+                    <h3 class="card-title">Live Attack Validation Timeline</h3>
+                    <span class="badge badge-blue pulse-badge" id="timelineActiveBadge">Active Flow Execution</span>
+                  </div>
+                  <div class="header-right">
+                    <span class="playbook-tag">Active Playbook: <strong id="activePlaybookName">Ransomware Core Validation</strong></span>
+                  </div>
+                </div>
+
+                <div class="timeline-visual-wrapper">
+                  <div class="timeline-steps" id="dashboardStepsContainer">
+                    <!-- Loaded dynamically in app.js -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- PIPELINE VISUALIZATION -->
+              <div class="card pipeline-card">
+                <div class="card-header">
+                  <h3 class="card-title">Execution Pipeline Visualization</h3>
+                  <p class="card-desc">Interactive state routing from emulation launch to final cryptographic assurance</p>
+                </div>
+                <div class="pipeline-flow">
+                  <div class="pipe-node" data-node="arena" id="node-arena">
+                    <div class="node-title">Arena</div>
+                    <div class="node-desc">Target Sandbox</div>
+                  </div>
+                  <div class="pipe-arrow"><i data-lucide="arrow-right"></i></div>
+                  <div class="pipe-node" data-node="orchestrator" id="node-orchestrator">
+                    <div class="node-title">Orchestrator</div>
+                    <div class="node-desc">Graph Engine</div>
+                  </div>
+                  <div class="pipe-arrow"><i data-lucide="arrow-right"></i></div>
+                  <div class="pipe-node" data-node="governor" id="node-governor">
+                    <div class="node-title">Safety Governor</div>
+                    <div class="node-desc">Blast Limit Policy</div>
+                  </div>
+                  <div class="pipe-arrow"><i data-lucide="arrow-right"></i></div>
+                  <div class="pipe-node" data-node="executor" id="node-executor">
+                    <div class="node-title">Executor</div>
+                    <div class="node-desc">Agent Runner</div>
+                  </div>
+                  <div class="pipe-arrow"><i data-lucide="arrow-right"></i></div>
+                  <div class="pipe-node" data-node="emitter" id="node-emitter">
+                    <div class="node-title">Evidence Emitter</div>
+                    <div class="node-desc">Log Collection</div>
+                  </div>
+                  <div class="pipe-arrow"><i data-lucide="arrow-right"></i></div>
+                  <div class="pipe-node" data-node="redis" id="node-redis">
+                    <div class="node-title">Redis Streams</div>
+                    <div class="node-desc">State Broker</div>
+                  </div>
+                  <div class="pipe-arrow"><i data-lucide="arrow-right"></i></div>
+                  <div class="pipe-node" data-node="validator" id="node-validator">
+                    <div class="node-title">Validator</div>
+                    <div class="node-desc">Detection Verify</div>
+                  </div>
+                  <div class="pipe-arrow"><i data-lucide="arrow-right"></i></div>
+                  <div class="pipe-node" data-node="assurance" id="node-assurance">
+                    <div class="node-title">Assurance</div>
+                    <div class="node-desc">Ledger Confirm</div>
+                  </div>
+                  <div class="pipe-arrow"><i data-lucide="arrow-right"></i></div>
+                  <div class="pipe-node" data-node="report" id="node-report">
+                    <div class="node-title">Final Report</div>
+                    <div class="node-desc">SOC Summary</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT PANEL: ACTIVITY LOGS & STREAM -->
+            <div class="dash-right-panel">
+              <div class="card activity-card">
+                <div class="card-header">
+                  <h3 class="card-title">Real-Time Threat Telemetry</h3>
+                  <div class="status-pill green" id="telemetryStreamStatus">
+                    <span class="pulse-dot"></span>
+                    <span>STREAMING</span>
+                  </div>
+                </div>
+                <div class="activity-feed" id="activityFeed">
+                  <!-- Simulated activity items loaded dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 2: NEW ENGAGEMENT WIZARD -->
+        <section id="screen-wizard" class="screen-view hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">New Engagement Wizard</h2>
+              <p class="section-subtitle">Configure security environment credentials, target ranges, and safety boundaries before launching the simulation</p>
+            </div>
+            <button class="btn btn-secondary" onclick="app.navigateTo('dashboard')">
+              <i data-lucide="arrow-left"></i> Back to Dashboard
+            </button>
+          </div>
+
+          <div class="wizard-grid">
+            <div class="card wizard-form-card">
+              <form id="wizardForm" onsubmit="app.launchWizardEngagement(event)">
+                <div class="form-section">
+                  <h3 class="form-section-title">1. Engagement Metadata</h3>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="engagementName">Engagement Name / Tag</label>
+                      <input type="text" id="engagementName" placeholder="e.g. ENG-9042: Active Breach Simulation" required value="ENG-9104: Ransomware Drill Core">
+                    </div>
+                    <div class="form-group">
+                      <label for="playbookSelect">Select Target Threat Playbook</label>
+                      <select id="playbookSelect" class="form-control" onchange="app.updateWizardPlaybookMeta()">
+                        <option value="ransomware">Ransomware Core Validation (LockBit/BlackCat)</option>
+                        <option value="cloud">Cloud Takeover (AWS IAM Escalation & Exfiltration)</option>
+                        <option value="phishing">Spear Phishing & Credential Access</option>
+                        <option value="supply">Software Supply Chain Poisoning Simulator</option>
+                        <option value="ot">Operational Technology (OT) Protocol Abuse</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-section">
+                  <h3 class="form-section-title">2. Target Environment Boundaries</h3>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="targetScope">Target Scope Subnets (CIDR Block)</label>
+                      <input type="text" id="targetScope" value="10.240.12.0/24, 10.240.28.0/22" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="dnsExclusions">Explicit Exclusions (IPs or Domains)</label>
+                      <input type="text" id="dnsExclusions" value="10.240.12.1 (Gateway), 10.240.12.5 (SOC SIEM)">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-section">
+                  <h3 class="form-section-title">3. Safety Governor Thresholds</h3>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="blastRadius">Max Allowed Blast Radius Score</label>
+                      <select id="blastRadius" class="form-control">
+                        <option value="low">Low (Local Endpoint Isolation only)</option>
+                        <option value="medium" selected>Medium (Restricted Network Operations, No API Destruct)</option>
+                        <option value="high">High (Allow IAM Mod, Simulated System Write)</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="executionMode">Execution Mode</label>
+                      <div class="radio-toggle-group">
+                        <label class="radio-label">
+                          <input type="radio" name="executionMode" value="observe" checked>
+                          <span>Observe Only (Safest)</span>
+                        </label>
+                        <label class="radio-label">
+                          <input type="radio" name="executionMode" value="enforce">
+                          <span>Active Enforce</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="rollbackTime">Automatic Cooldown & Rollback Timer (Minutes)</label>
+                      <input type="number" id="rollbackTime" value="15" min="1" max="120">
+                    </div>
+                    <div class="form-group">
+                      <label for="credentialMethod">Credential Vault Source</label>
+                      <select id="credentialMethod" class="form-control">
+                        <option value="kms">AWS KMS Encrypted Secrets Manager</option>
+                        <option value="vault">HashiCorp Vault Service Agent</option>
+                        <option value="temporary">Ephemeral Strike Engine Session Key</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="button" class="btn btn-secondary" onclick="app.navigateTo('dashboard')">Cancel</button>
+                  <button type="submit" class="btn btn-primary btn-large">
+                    <i data-lucide="play-circle"></i> Initialize & Launch Strike Engine
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Playbook Meta Preview Panel -->
+            <div class="card wizard-preview-card">
+              <div class="preview-header">
+                <h3 class="preview-title">Selected Playbook Metadata</h3>
+                <span class="badge badge-orange" id="wizard-playbook-risk">Risk Score: Critical</span>
+              </div>
+              <div class="playbook-preview-details">
+                <div class="meta-field">
+                  <div class="meta-label">Est. Duration</div>
+                  <div class="meta-value" id="wizard-playbook-duration">12 minutes</div>
+                </div>
+                <div class="meta-field">
+                  <div class="meta-label">MITRE Techniques Target</div>
+                  <div class="meta-value" id="wizard-playbook-mitre">14 distinct techniques mapped</div>
+                </div>
+                <div class="meta-field">
+                  <div class="meta-label">Safety Review Override</div>
+                  <div class="meta-value text-emerald">PRE-APPROVED BY SAFETY GOVERNOR</div>
+                </div>
+              </div>
+
+              <div class="mitre-tactics-chips">
+                <span class="chip">TA0001 (Reconnaissance)</span>
+                <span class="chip">TA0006 (Credential Access)</span>
+                <span class="chip">TA0008 (Lateral Movement)</span>
+                <span class="chip">TA0005 (Defense Evasion)</span>
+                <span class="chip">TA0011 (Impact)</span>
+              </div>
+
+              <div class="warning-alert">
+                <i data-lucide="alert-triangle"></i>
+                <div class="alert-content">
+                  <strong>Notice:</strong> Launching this validation simulation triggers actual binary payload execution inside target sandbox. Rollback capabilities are guaranteed by the engine controller.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 3: LIVE EXECUTION MONITOR -->
+        <section id="screen-monitor" class="screen-view hidden">
+          <div class="section-header">
+            <div>
+              <div class="header-status-row">
+                <h2 class="section-title" id="monitorEngagementTitle">ENG-9042: Active Breach Simulation</h2>
+                <span class="status-pill pulse-badge" id="monitorStatusPill">RUNNING</span>
+              </div>
+              <p class="section-subtitle">Real-time simulation monitor showcasing current pipeline and container orchestration states</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-secondary" onclick="app.showSafetyOverview()">
+                <i data-lucide="shield-check"></i> Governor Settings
+              </button>
+              <button class="btn btn-orange" onclick="app.triggerImmediateRollback()">
+                <i data-lucide="refresh-cw"></i> Trigger Force Rollback
+              </button>
+              <button class="btn btn-danger" onclick="app.triggerKillSwitch()">
+                <i data-lucide="shield-alert"></i> DISENGAGE ENGINE
+              </button>
+            </div>
+          </div>
+
+          <div class="monitor-grid">
+            <!-- Left Side: Interactive Step-by-Step Visualization -->
+            <div class="card monitor-flow-card">
+              <div class="card-header">
+                <h3 class="card-title">Orchestrated Technique Progression</h3>
+                <div class="progress-bar-container">
+                  <div class="progress-bar-fill" id="monitorProgressBar" style="width: 35%;"></div>
+                </div>
+              </div>
+              <div class="execution-stages-vertical" id="monitorStagesContainer">
+                <!-- Executed dynamically in app.js -->
+              </div>
+            </div>
+
+            <!-- Right Side: Node Diagnostics & Raw Telemetry Streams -->
+            <div class="monitor-diagnostics">
+              <div class="card telemetry-card">
+                <div class="card-header">
+                  <h3 class="card-title">Live Engine Log Output</h3>
+                  <button class="text-btn" onclick="app.clearMonitorLogs()">Clear Logs</button>
+                </div>
+                <div class="raw-console" id="monitorConsole">
+                  <!-- Real time telemetry logs appear here -->
+                </div>
+              </div>
+
+              <!-- State Summary Widget -->
+              <div class="card state-summary-card">
+                <div class="card-header">
+                  <h3 class="card-title">Agent Environment Health</h3>
+                </div>
+                <div class="agent-stats">
+                  <div class="stat-row">
+                    <span>Host Controller connection:</span>
+                    <span class="status-text text-emerald">ONLINE (ping 8ms)</span>
+                  </div>
+                  <div class="stat-row">
+                    <span>Target VPC:</span>
+                    <span class="status-text text-blue">10.240.12.0/24 (Production Sandbox)</span>
+                  </div>
+                  <div class="stat-row">
+                    <span>Container state:</span>
+                    <span class="status-text text-emerald">RUNNING (Docker Core)</span>
+                  </div>
+                  <div class="stat-row">
+                    <span>Safety Interceptor Hook:</span>
+                    <span class="status-text text-emerald">ACTIVE (98% assurance score)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 4: EVIDENCE EXPLORER -->
+        <section id="screen-evidence" class="screen-view hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Immutable Evidence Explorer</h2>
+              <p class="section-subtitle">Audit repository of secure ledger events, MITRE techniques validation, and cryptographic hashes</p>
+            </div>
+            <button class="btn btn-secondary" onclick="app.exportEvidenceCSV()">
+              <i data-lucide="download"></i> Export Audit Trail (CSV)
+            </button>
+          </div>
+
+          <!-- TABLE FILTERS -->
+          <div class="card filters-card">
+            <div class="filters-grid">
+              <div class="filter-group">
+                <label for="filterSeverity">Severity</label>
+                <select id="filterSeverity" class="form-control" onchange="app.applyEvidenceFilters()">
+                  <option value="all">All Severities</option>
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label for="filterPlaybook">Playbook Type</label>
+                <select id="filterPlaybook" class="form-control" onchange="app.applyEvidenceFilters()">
+                  <option value="all">All Playbooks</option>
+                  <option value="Ransomware">Ransomware</option>
+                  <option value="Cloud">Cloud Takeover</option>
+                  <option value="Phishing">Spear Phishing</option>
+                  <option value="Supply">Supply Chain</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label for="filterStatus">Execution Status</label>
+                <select id="filterStatus" class="form-control" onchange="app.applyEvidenceFilters()">
+                  <option value="all">All Statuses</option>
+                  <option value="Success">Success (Validated)</option>
+                  <option value="Mitigated">Mitigated (Prevented)</option>
+                  <option value="Failed">Failed (Error)</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label for="searchQuery">Search ID/MITRE/Hash</label>
+                <input type="text" id="searchQuery" placeholder="Search..." oninput="app.applyEvidenceFilters()">
+              </div>
+            </div>
+          </div>
+
+          <!-- EVIDENCE TABLE -->
+          <div class="card table-card">
+            <div class="table-container">
+              <table class="evidence-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Evidence ID</th>
+                    <th>Technique</th>
+                    <th>MITRE ID</th>
+                    <th>Severity</th>
+                    <th>SHA-256 Hash</th>
+                    <th>Status</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="evidenceTableBody">
+                  <!-- Populated by app.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 5: PLAYBOOK LIBRARY -->
+        <section id="screen-playbooks" class="screen-view hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Threat Playbook Library</h2>
+              <p class="section-subtitle">Select, configure, and execute threat validation graphs verified against current security controls</p>
+            </div>
+            <button class="btn btn-primary" onclick="app.navigateTo('wizard')">
+              <i data-lucide="plus"></i> Create Custom Playbook
+            </button>
+          </div>
+
+          <div class="playbooks-grid" id="playbookLibraryGrid">
+            <!-- Dynamic Playbook Cards -->
+          </div>
+        </section>
+
+      </div>
+
+      <!-- FOOTER -->
+      <footer class="system-footer">
+        <div class="footer-left">
+          <span>CyBreach Strike Engine Platform v2.4.1</span>
+          <span class="dot-separator"></span>
+          <span>API v3.12.0</span>
+          <span class="dot-separator"></span>
+          <span>Contract Validation Ledger v1.0.8</span>
+        </div>
+        <div class="footer-right">
+          <span>Active Build: <strong class="text-blue">#9048-PROD</strong></span>
+          <span class="status-tag ok" id="system-health-badge">SYSTEM HEALTH: SECURE</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- SLIDE-OUT DRAWER (Playbook Details & Execution Plan) -->
+  <div class="drawer-overlay hidden" id="drawerOverlay" onclick="app.closeDrawer()"></div>
+  <div class="drawer-content hidden" id="playbookDrawer">
+    <div class="drawer-header">
+      <h3 class="drawer-title" id="drawerPlaybookTitle">Playbook Details</h3>
+      <button class="icon-btn" onclick="app.closeDrawer()"><i data-lucide="x"></i></button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <div class="drawer-meta-grid">
+          <div>
+            <span class="meta-label">Risk Rating</span>
+            <span class="badge" id="drawerPlaybookRisk">High</span>
+          </div>
+          <div>
+            <span class="meta-label">Est. Duration</span>
+            <span class="badge badge-blue" id="drawerPlaybookDuration">15 mins</span>
+          </div>
+          <div>
+            <span class="meta-label">MITRE Tactics Count</span>
+            <span class="badge badge-blue" id="drawerPlaybookTacticCount">5 Tactics</span>
+          </div>
+        </div>
+        <p class="drawer-description" id="drawerPlaybookDescription">Playbook description goes here.</p>
+      </div>
+
+      <!-- Live Execution Graph Mock -->
+      <div class="drawer-section">
+        <h4 class="drawer-section-title">Attack Graph Path</h4>
+        <div class="visual-graph-mock">
+          <div class="graph-node completed">Recon <i data-lucide="arrow-right"></i></div>
+          <div class="graph-node completed">Creds <i data-lucide="arrow-right"></i></div>
+          <div class="graph-node current">Lateral <i data-lucide="arrow-right"></i></div>
+          <div class="graph-node pending">Escalate <i data-lucide="arrow-right"></i></div>
+          <div class="graph-node pending">Evasion</div>
+        </div>
+      </div>
+
+      <!-- JSON Payload Viewer -->
+      <div class="drawer-section">
+        <h4 class="drawer-section-title">Orchestrator JSON Schema Payload</h4>
+        <pre class="json-code-block"><code id="drawerPlaybookJSON"></code></pre>
+      </div>
+
+      <!-- Rollback plan -->
+      <div class="drawer-section">
+        <h4 class="drawer-section-title">Rollback & Decontamination Plan</h4>
+        <div class="rollback-steps">
+          <div class="rollback-item">
+            <span class="item-num">1</span>
+            <span>Revoke all temporary IAM roles generated by execution step</span>
+          </div>
+          <div class="rollback-item">
+            <span class="item-num">2</span>
+            <span>Instruct agent daemon to delete local test directory contents</span>
+          </div>
+          <div class="rollback-item">
+            <span class="item-num">3</span>
+            <span>Verify network segment firewalls return to baseline rules</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Run Actions -->
+      <div class="drawer-actions">
+        <button class="btn btn-secondary btn-full" onclick="app.closeDrawer()">Close Panel</button>
+        <button class="btn btn-primary btn-full" id="drawerRunButton">
+          <i data-lucide="play"></i> Execute Playbook validation
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INFRASTRUCTURE OVERVIEW MODAL -->
+  <div class="modal-overlay hidden" id="modalOverlay" onclick="app.closeModal()"></div>
+  <div class="modal-container hidden" id="safetyModal">
+    <div class="modal-header">
+      <h3>Safety Governor Control Console</h3>
+      <button class="icon-btn" onclick="app.closeModal()"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <!-- Safety circular gauge & Details -->
+      <div class="safety-dashboard-widget">
+        <div class="safety-gauge-wrapper">
+          <div class="circular-progress" id="modalSafetyProgress">
+            <div class="value-container">98%</div>
+          </div>
+          <div class="gauge-label">Assurance Security Index</div>
+        </div>
+        <div class="safety-stats-list">
+          <div class="safety-row">
+            <span class="label">Blast Radius Limit:</span>
+            <span class="val text-blue">RESTRICTED WORKSPACE</span>
+          </div>
+          <div class="safety-row">
+            <span class="label">Scope IP Verification:</span>
+            <span class="val text-emerald">SUCCESS (240 hosts verified)</span>
+          </div>
+          <div class="safety-row">
+            <span class="label">Credential Security Check:</span>
+            <span class="val text-emerald">HEALTHY (rotated 12m ago)</span>
+          </div>
+          <div class="safety-row">
+            <span class="label">Emergency Kill Switch Status:</span>
+            <span class="val text-emerald" id="modalKillSwitchStatus">ARMED & FUNCTIONAL</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Observe Only Switch & Cooldown Slider -->
+      <div class="modal-section-divider"></div>
+      <div class="form-group">
+        <label>Active Policy Guardrail</label>
+        <div class="mode-toggles">
+          <button class="btn btn-secondary active" id="btnModeObserve" onclick="app.setSafetyMode('observe')">Observe Only (Read-Only validation)</button>
+          <button class="btn btn-secondary" id="btnModeEnforce" onclick="app.setSafetyMode('enforce')">Active Enforce (Allow isolation triggers)</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="cooldownSlider">Manual Cooldown Timer: <strong id="sliderVal">15 minutes</strong></label>
+        <input type="range" id="cooldownSlider" min="5" max="120" value="15" class="slider" oninput="app.updateSliderVal(this.value)">
+      </div>
+
+      <!-- Infrastructure overview cards -->
+      <div class="modal-section-divider"></div>
+      <h4 class="modal-section-title">Platform Infrastructure & Service Daemon Health</h4>
+      <div class="infra-grid">
+        <div class="infra-card">
+          <div class="infra-card-header">
+            <span>PostgreSQL</span>
+            <span class="infra-status status-ok">9.8ms</span>
+          </div>
+          <div class="infra-card-body">
+            <div>v15.2 • Connected</div>
+          </div>
+        </div>
+        <div class="infra-card">
+          <div class="infra-card-header">
+            <span>Redis Streams</span>
+            <span class="infra-status status-ok">1.4ms</span>
+          </div>
+          <div class="infra-card-body">
+            <div>v7.0.8 • Online</div>
+          </div>
+        </div>
+        <div class="infra-card">
+          <div class="infra-card-header">
+            <span>FastAPI</span>
+            <span class="infra-status status-ok">25ms</span>
+          </div>
+          <div class="infra-card-body">
+            <div>v0.95.0 • Live</div>
+          </div>
+        </div>
+        <div class="infra-card">
+          <div class="infra-card-header">
+            <span>Docker Daemon</span>
+            <span class="infra-status status-ok">Active</span>
+          </div>
+          <div class="infra-card-body">
+            <div>v24.0.2 • Host sandbox</div>
+          </div>
+        </div>
+        <div class="infra-card">
+          <div class="infra-card-header">
+            <span>Go Agent Controller</span>
+            <span class="infra-status status-ok">3ms</span>
+          </div>
+          <div class="infra-card-body">
+            <div>v1.2.9 • 12 Active daemons</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="app.closeModal()">Close Console</button>
+      <button class="btn btn-primary" onclick="app.saveSafetySettings()">Apply Safety Updates</button>
+    </div>
+  </div>
+
+  <!-- ROLLBACK ENGINE MODAL -->
+  <div class="modal-container hidden" id="rollbackModal">
+    <div class="modal-header">
+      <h3>Strike Engine Rollback & State Decontamination</h3>
+      <button class="icon-btn" onclick="app.closeModal()"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p class="text-muted">Initiating state rollback will immediately execute the decontamination pipeline on all target nodes, removing transient files, killing validation processes, and reversing simulated config changes.</p>
+      <div class="rollback-details-list">
+        <div class="rollback-row">
+          <span>Active Engagements target:</span>
+          <strong id="rollbackEngagementTarget">ENG-9042: Active Breach Simulation (AWS)</strong>
+        </div>
+        <div class="rollback-row">
+          <span>Identified Decontamination Steps:</span>
+          <span class="text-orange">12 steps queued</span>
+        </div>
+        <div class="rollback-row">
+          <span>Expected downtime:</span>
+          <span>&lt; 15 seconds (Zero impact to production traffic)</span>
+        </div>
+      </div>
+      <div class="progress-bar-container margin-top hidden" id="rollbackProgressBar">
+        <div class="progress-bar-fill" id="rollbackProgressBarFill" style="width: 0%;"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="app.closeModal()">Cancel</button>
+      <button class="btn btn-orange" onclick="app.executeDecontamination()">Initiate Rollback Now</button>
+    </div>
+  </div>
+
+  <!-- KILL SWITCH DIALOG -->
+  <div class="modal-container hidden" id="killSwitchModal">
+    <div class="modal-header text-red">
+      <h3 class="text-red"><i data-lucide="skull" class="text-red inline-icon"></i> WARNING: DISENGAGE ENGINE</h3>
+      <button class="icon-btn" onclick="app.closeModal()"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p class="text-muted">This will trigger the emergency disengagement protocol. All active agent controllers will terminate simulation scripts, delete local sandboxes instantly, and shutdown connection daemons.</p>
+      <div class="warning-alert-red">
+        <i data-lucide="alert-octagon" class="text-red"></i>
+        <div>
+          <strong>CRITICAL:</strong> Use this option only if an engagement behaves outside the target scope subnets or threatens staging system stability.
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="app.closeModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="app.executeEmergencyKillSwitch()">DISENGAGE ENTIRE ENGINE</button>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Main Application Script -->
+  <script src="app.js"></script>
+</body>
+</html>
